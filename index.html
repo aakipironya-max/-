@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>朝鮮挑戦調節 - 北朝鮮編</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+            background-color: #0a0a0a;
+            color: #ffffff;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        #game-container {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* タイトル・選択画面 */
+        #start-screen, #country-selection, #year-selection {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(rgba(0,0,0,0.8), rgba(0,0,0,0.8)), url('korea_map.png');
+            background-size: contain;
+            background-position: center;
+            background-repeat: no-repeat;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            margin-bottom: 2rem;
+            text-shadow: 0 0 15px rgba(255,0,0,0.7);
+            letter-spacing: 8px;
+            color: #ed1c27;
+        }
+
+        .btn {
+            padding: 1rem 2.5rem;
+            font-size: 1.3rem;
+            background-color: rgba(237, 28, 39, 0.2);
+            border: 2px solid #ed1c27;
+            color: #ffffff;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 10px;
+            width: 320px;
+            text-align: center;
+            border-radius: 4px;
+        }
+
+        .btn:hover:not(.disabled) {
+            background-color: #ed1c27;
+            color: #ffffff;
+            box-shadow: 0 0 20px rgba(237, 28, 39, 0.5);
+        }
+
+        .btn.disabled {
+            border-color: #444;
+            color: #666;
+            cursor: not-allowed;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        /* メインUI */
+        #top-bar {
+            height: 70px;
+            background-color: #111;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            border-bottom: 2px solid #ed1c27;
+            padding: 0 10px;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.8);
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 100px;
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            color: #aaa;
+            margin-bottom: 3px;
+        }
+
+        .stat-value {
+            font-size: 1.1rem;
+            font-weight: bold;
+            font-family: 'Consolas', monospace;
+            color: #ff4444;
+        }
+
+        #main-area {
+            flex-grow: 1;
+            display: flex;
+            position: relative;
+            background-color: #050505;
+        }
+
+        #side-bar {
+            width: 100px;
+            background-color: #111;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 20px;
+            border-right: 1px solid #333;
+        }
+
+        .side-btn {
+            width: 70px;
+            height: 70px;
+            margin-bottom: 15px;
+            background-color: #1a1a1a;
+            border: 1px solid #ed1c27;
+            color: #eee;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            font-size: 0.75rem;
+            transition: all 0.2s;
+            border-radius: 4px;
+        }
+
+        .side-btn:hover {
+            background-color: #ed1c27;
+            color: #fff;
+        }
+
+        #map-container {
+            flex-grow: 1;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle, #1a1a1a 0%, #000 100%);
+            padding: 20px;
+        }
+
+        #map-img {
+            max-height: 95%;
+            max-width: 95%;
+            object-fit: contain;
+            filter: drop-shadow(0 0 20px rgba(237, 28, 39, 0.2));
+        }
+
+        /* モーダル */
+        .modal-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 190;
+        }
+
+        .modal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 450px;
+            background-color: #151515;
+            border: 1px solid #ed1c27;
+            padding: 25px;
+            z-index: 200;
+            border-radius: 4px;
+            box-shadow: 0 0 40px rgba(237, 28, 39, 0.3);
+        }
+
+        .modal-header {
+            font-size: 1.4rem;
+            margin-bottom: 15px;
+            border-bottom: 1px solid #ed1c27;
+            padding-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            color: #ed1c27;
+        }
+
+        .close-btn {
+            cursor: pointer;
+            color: #666;
+        }
+
+        .close-btn:hover { color: #fff; }
+
+        .menu-item {
+            background: #222;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 2px;
+            cursor: pointer;
+            border-left: 4px solid #ed1c27;
+            transition: background 0.2s;
+        }
+
+        .menu-item:hover { background: #333; }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <!-- タイトル画面 -->
+        <div id="start-screen">
+            <h1>朝鮮挑戦調節</h1>
+            <div class="btn" onclick="showCountrySelection()">ゲーム開始</div>
+        </div>
+
+        <!-- 国家選択 -->
+        <div id="country-selection" class="hidden">
+            <h2>国家を選択してください</h2>
+            <div class="btn" onclick="selectCountry('North')">朝鮮人民共和国</div>
+            <div class="btn disabled" title="現在は選択できません">大韓民国 (開発中)</div>
+        </div>
+
+        <!-- 時代選択 -->
+        <div id="year-selection" class="hidden">
+            <h2>時代を選択してください</h2>
+            <div class="btn" onclick="startGame('2027')">2027年</div>
+        </div>
+
+        <!-- メインゲーム画面 -->
+        <div id="main-game" class="hidden" style="height: 100%; display: flex; flex-direction: column;">
+            <div id="top-bar">
+                <div class="stat-item">
+                    <span class="stat-label">人口</span>
+                    <span id="stat-pop" class="stat-value">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">資金</span>
+                    <span id="stat-money" class="stat-value">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">支持率</span>
+                    <span id="stat-approval" class="stat-value">0%</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">収入</span>
+                    <span id="stat-income" class="stat-value">0</span>
+                </div>
+            </div>
+
+            <div id="main-area">
+                <div id="side-bar">
+                    <div class="side-btn" onclick="openModal('embassy')">大使館</div>
+                    <div class="side-btn" onclick="openModal('research')">研究</div>
+                    <div class="side-btn" onclick="openModal('settings')">設定</div>
+                    <div class="side-btn" onclick="openModal('parliament')">最高会議</div>
+                </div>
+                <div id="map-container">
+                    <img id="map-img" src="korea_map.png" alt="Korean Peninsula Map">
+                </div>
+            </div>
+        </div>
+
+        <!-- モーダル -->
+        <div id="modal-overlay" class="modal-overlay hidden" onclick="closeModal()"></div>
+        <div id="modal" class="modal hidden">
+            <div class="modal-header">
+                <span id="modal-title">タイトル</span>
+                <span class="close-btn" onclick="closeModal()">×</span>
+            </div>
+            <div id="modal-content"></div>
+        </div>
+    </div>
+
+    <script>
+        let gameState = {
+            country: '',
+            year: '',
+            population: 26498800, // 2024年推定値
+            money: 4370000,      // 単位: 万北朝鮮ウォン相当 (GDP規模から算出)
+            approval: 99.9,      // 公式支持率
+            income: 1500,        // 毎秒の増加量
+            tick: 0
+        };
+
+        function showCountrySelection() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('country-selection').classList.remove('hidden');
+        }
+
+        function selectCountry(country) {
+            if(country === 'South') return;
+            gameState.country = country;
+            document.getElementById('country-selection').classList.add('hidden');
+            document.getElementById('year-selection').classList.remove('hidden');
+        }
+
+        function startGame(year) {
+            gameState.year = year;
+            document.getElementById('year-selection').classList.add('hidden');
+            document.getElementById('main-game').classList.remove('hidden');
+            updateUI();
+            startLoop();
+        }
+
+        function updateUI() {
+            document.getElementById('stat-pop').innerText = Math.floor(gameState.population).toLocaleString();
+            document.getElementById('stat-money').innerText = '₩' + Math.floor(gameState.money).toLocaleString();
+            document.getElementById('stat-approval').innerText = gameState.approval.toFixed(1) + '%';
+            document.getElementById('stat-income').innerText = '+' + Math.floor(gameState.income).toLocaleString();
+        }
+
+        function startLoop() {
+            setInterval(() => {
+                gameState.tick++;
+                gameState.money += (gameState.income / 10);
+                
+                // 現実的な人口変動 (微増)
+                if (gameState.tick % 5 === 0) {
+                    gameState.population += (Math.random() * 2);
+                }
+
+                // 支持率の維持 (北朝鮮シナリオでは極めて高い状態を維持)
+                if (gameState.tick % 20 === 0) {
+                    gameState.approval = 99.0 + (Math.random() * 0.9);
+                }
+
+                updateUI();
+            }, 1000);
+        }
+
+        function openModal(type) {
+            const overlay = document.getElementById('modal-overlay');
+            const modal = document.getElementById('modal');
+            const title = document.getElementById('modal-title');
+            const content = document.getElementById('modal-content');
+            
+            overlay.classList.remove('hidden');
+            modal.classList.remove('hidden');
+            
+            switch(type) {
+                case 'embassy':
+                    title.innerText = '対外関係 (大使館)';
+                    content.innerHTML = `
+                        <div class="menu-item">🇷🇺 ロシア: 軍事・経済協力強化中</div>
+                        <div class="menu-item">🇨🇳 中国: 最大の貿易相手国として維持</div>
+                        <div class="menu-item">🇺🇸 アメリカ: 制裁解除交渉 (停滞)</div>
+                        <div class="menu-item">🇰🇷 韓国: 敵対的二国家関係を宣言</div>
+                    `;
+                    break;
+                case 'research':
+                    title.innerText = '国家科学技術委員会';
+                    content.innerHTML = `
+                        <p>重点研究項目:</p>
+                        <div class="menu-item" onclick="action('missile')">新型ICBMの開発</div>
+                        <div class="menu-item" onclick="action('satellite')">軍事偵察衛星の量産</div>
+                        <div class="menu-item" onclick="action('agri')">農業生産の自動化</div>
+                    `;
+                    break;
+                case 'settings':
+                    title.innerText = '設定';
+                    content.innerHTML = `
+                        <div class="menu-item" onclick="location.reload()">再起動 (タイトルへ)</div>
+                        <div class="menu-item" onclick="closeModal()">ゲームに戻る</div>
+                    `;
+                    break;
+                case 'parliament':
+                    title.innerText = '最高人民会議';
+                    content.innerHTML = `
+                        <p>国家方針の決定:</p>
+                        <div class="menu-item" onclick="action('defense')">国防費の更なる増額</div>
+                        <div class="menu-item" onclick="action('economy')">新経済管理体系の導入</div>
+                        <div class="menu-item" onclick="action('ideology')">思想教育の徹底</div>
+                    `;
+                    break;
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('modal-overlay').classList.add('hidden');
+            document.getElementById('modal').classList.add('hidden');
+        }
+
+        function action(type) {
+            alert('偉大なる指導者の下、' + type + ' に関する指令が下されました。');
+            closeModal();
+        }
+    </script>
+</body>
+</html>
